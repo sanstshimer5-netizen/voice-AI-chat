@@ -30,19 +30,10 @@
     box-shadow:0 24px 70px rgba(0,0,0,.55);position:relative;
   }
 
-  /* Мобильная адаптация (исправляет съезжание вниз и полосу сверху) */
+  /* Мобильная адаптация */
   @media (max-width: 600px) {
-    body { 
-      padding: 0; 
-      align-items: flex-start; /* Прижимаем к верху */
-      background: #0b1020; 
-    }
-    .app { 
-      height: 100%; /* Занимает ровно высоту экрана */
-      border-radius: 0; 
-      max-width: 100%; 
-      border: none; 
-    }
+    body { padding: 0; align-items: flex-start; background: #0b1020; }
+    .app { height: 100%; border-radius: 0; max-width: 100%; border: none; }
   }
 
   /* --- ШАПКА --- */
@@ -91,7 +82,7 @@
 
   .settings-content {
     padding: 20px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 24px;
-    -webkit-overflow-scrolling: touch; /* Плавная прокрутка на iOS */
+    -webkit-overflow-scrolling: touch;
   }
   .settings-content::-webkit-scrollbar { width: 4px; }
   .settings-content::-webkit-scrollbar-thumb { background: rgba(255,255,255,.2); border-radius: 2px; }
@@ -111,7 +102,7 @@
                  box-shadow:0 4px 14px rgba(79,140,255,.4)}
   .preset .ico{font-size:24px}
 
-  /* Анимация блокировки (красные плитки) */
+  /* Анимация блокировки */
   .preset.processing {
     background: rgba(255, 77, 109, 0.2) !important;
     border-color: #ff4d6d !important;
@@ -164,7 +155,7 @@
   .bottom-panel {
     padding: 16px; border-top: 1px solid rgba(255,255,255,.07);
     background: rgba(0,0,0,.2); display: flex; flex-direction: column; gap: 10px;
-    flex-shrink: 0; /* Запрещаем сжиматься */
+    flex-shrink: 0;
   }
   .file-row { display: flex; align-items: center; gap: 10px; }
   .upload-btn {
@@ -199,10 +190,8 @@
     <button class="gear-btn" id="gearBtn" title="Настройки">⚙️</button>
   </header>
 
-  <!-- Затемнение фона -->
   <div class="overlay" id="overlay"></div>
 
-  <!-- Выезжающая панель настроек -->
   <div class="settings-panel" id="settingsPanel">
     <div class="settings-header">
       <h2>Настройки</h2>
@@ -240,10 +229,8 @@
     </div>
   </div>
 
-  <!-- Чат -->
   <div id="chat"></div>
 
-  <!-- Нижняя панель -->
   <div class="bottom-panel">
     <div class="file-row">
       <label class="upload-btn" id="uploadLabel">
@@ -271,17 +258,14 @@ const pitchVal   = document.getElementById('pitchVal');
 const btnGenerate= document.getElementById('btnGenerate');
 const uploadLabel= document.getElementById('uploadLabel');
 
-// UI Элементы панели настроек
 const gearBtn    = document.getElementById('gearBtn');
 const settingsPanel = document.getElementById('settingsPanel');
 const overlay    = document.getElementById('overlay');
 const closeSettings = document.getElementById('closeSettings');
 
-// Ползунки и их контейнеры (для блокировки)
 const pitchRow = document.getElementById('pitchRow');
 const eqRows = document.querySelectorAll('.eq-row');
 
-// Эквалайзер элементы
 const eqBassSlider = document.getElementById('eqBass');
 const eqMidSlider  = document.getElementById('eqMid');
 const eqTrebleSlider = document.getElementById('eqTreble');
@@ -292,7 +276,6 @@ let uploadedName = '';
 let activePreset = 'original';
 let isProcessing = false;
 
-/* ---------- Пресеты ---------- */
 const PRESETS = {
   original:{ico:'🎤', name:'Оригинал', pitch:1.00, effect:null},
   female:  {ico:'👩', name:'Женский', pitch:1.32, effect:null},
@@ -304,9 +287,6 @@ const PRESETS = {
   chipmunk:{ico:'🐿️', name:'Бурундук',pitch:1.75, effect:null},
 };
 
-/* ================================================================
-   УПРАВЛЕНИЕ ПАНЕЛЬЮ НАСТРОЕК
-   ================================================================ */
 function toggleSettings(show) {
   if (show) {
     settingsPanel.classList.add('show');
@@ -323,12 +303,6 @@ gearBtn.addEventListener('click', () => toggleSettings(!settingsPanel.classList.
 closeSettings.addEventListener('click', () => toggleSettings(false));
 overlay.addEventListener('click', () => toggleSettings(false));
 
-
-/* ================================================================
-   ЛОГИКА ИНТЕРФЕЙСА
-   ================================================================ */
-
-// 1. Отрисовка кнопок пресетов
 Object.entries(PRESETS).forEach(([key, p]) => {
   const btn = document.createElement('button');
   btn.className = 'preset' + (key === 'original' ? ' active' : '');
@@ -338,7 +312,6 @@ Object.entries(PRESETS).forEach(([key, p]) => {
   presetsEl.appendChild(btn);
 });
 
-// 2. Выбор пресета
 function selectPreset(key) {
   if (!uploadedBuffer || isProcessing) return;
   activePreset = key;
@@ -351,12 +324,10 @@ function selectPreset(key) {
   pitchVal.textContent = p.pitch.toFixed(2) + '×';
 }
 
-// 3. Ползунок тона
 pitchSlider.addEventListener('input', () => {
   pitchVal.textContent = parseFloat(pitchSlider.value).toFixed(2) + '×';
 });
 
-// 4. Эквалайзер
 function updateEqUI() {
   document.getElementById('valBass').textContent = (eqBassSlider.value > 0 ? '+' : '') + eqBassSlider.value + ' дБ';
   document.getElementById('valMid').textContent = (eqMidSlider.value > 0 ? '+' : '') + eqMidSlider.value + ' дБ';
@@ -366,7 +337,6 @@ eqBassSlider.addEventListener('input', updateEqUI);
 eqMidSlider.addEventListener('input', updateEqUI);
 eqTrebleSlider.addEventListener('input', updateEqUI);
 
-// 5. Загрузка файла
 fileInput.addEventListener('change', async (e) => {
   const file = e.target.files[0];
   if (!file) return;
@@ -384,30 +354,29 @@ fileInput.addEventListener('change', async (e) => {
     
     btnGenerate.disabled = false;
 
-    const blob = audioBufferToWav(buffer);
+    // Оригинал теперь тоже конвертируем в стерео для предпросмотра
+    const stereoBuffer = await transformToStereoOnly(buffer);
+    const blob = audioBufferToWav(stereoBuffer);
+    
     addAudioMessage(URL.createObjectURL(blob), `Загружена запись: ${file.name}`, 'user', 'Вы');
     addTextMessage(`Файл готов! Откройте ⚙️ настройки, выберите голос и нажмите «Сгенерировать».`, 'bot', 'ИИ');
     
-    // Автоматически открываем настройки после загрузки для удобства
     toggleSettings(true);
 
   } catch (err) {
     fileInfo.textContent = '❌ Ошибка';
+    console.error(err);
   }
   fileInput.value = '';
 });
 
-// 6. Блокировка/Разблокировка интерфейса
 function setInterfaceLock(lock) {
   isProcessing = lock;
-  
-  // Красные плитки пресетов
   document.querySelectorAll('.preset').forEach(b => {
     if (lock) b.classList.add('processing');
     else b.classList.remove('processing');
   });
 
-  // Блокировка ползунков
   if (lock) {
     pitchRow.classList.add('disabled');
     eqRows.forEach(r => r.classList.add('disabled'));
@@ -419,16 +388,13 @@ function setInterfaceLock(lock) {
   }
 }
 
-// 7. Кнопка СГЕНЕРИРОВАТЬ
 btnGenerate.addEventListener('click', async () => {
   if (!uploadedBuffer || isProcessing) return;
   
-  // Блокируем весь интерфейс
   setInterfaceLock(true);
   btnGenerate.disabled = true;
   btnGenerate.textContent = '⏳ Обработка...';
 
-  // Закрываем настройки
   toggleSettings(false);
 
   const pitch = parseFloat(pitchSlider.value);
@@ -464,8 +430,8 @@ btnGenerate.addEventListener('click', async () => {
   } catch (err) {
     loadingDiv.remove();
     addTextMessage('⚠️ Ошибка обработки: ' + err.message, 'bot', 'ИИ');
+    console.error(err);
   } finally {
-    // Разблокируем интерфейс обратно
     setInterfaceLock(false);
     btnGenerate.disabled = false;
     btnGenerate.textContent = '✨ Сгенерировать голос';
@@ -473,14 +439,26 @@ btnGenerate.addEventListener('click', async () => {
 });
 
 /* ================================================================
-   АУДИО ОБРАБОТКА (Web Audio API)
+   АУДИО ОБРАБОТКА (Web Audio API) - ИСПРАВЛЕНО НА СТЕРЕО
    ================================================================ */
+
+// Функция для простого перевода оригинала в стерео (для плеера "Вы")
+async function transformToStereoOnly(buffer) {
+  const sr = buffer.sampleRate;
+  const offline = new OfflineAudioContext(2, buffer.length, sr); // Принудительно 2 канала
+  const src = offline.createBufferSource();
+  src.buffer = buffer;
+  src.connect(offline.destination);
+  src.start();
+  return await offline.startRendering();
+}
 
 async function transformAudio(buffer, pitch, effectName, eqSettings) {
   const sr = buffer.sampleRate;
   const totalDur = buffer.duration + 0.8;
-  const channels = Math.min(2, buffer.numberOfChannels);
-
+  
+  // ВАЖНО: Всегда создаем 2 канала. Это решает проблему "только левое ухо".
+  const channels = 2; 
   const offline = new OfflineAudioContext(channels, Math.ceil(totalDur * sr), sr);
 
   // 1. Питч-шифтер
@@ -575,7 +553,7 @@ function schedulePitchShift(ctx, buffer, pitch, destination) {
   }
 }
 
-// --- ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ДЛЯ UI ---
+// --- ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ---
 function addTextMessage(text, who='bot', tag) {
   const div = document.createElement('div');
   div.className = 'msg ' + who;
