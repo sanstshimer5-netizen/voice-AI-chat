@@ -2,7 +2,6 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<!-- Отключаем зум на телефонах для удобства -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>🎤 ИИ-Смена Голоса PRO</title>
 <style>
@@ -11,10 +10,10 @@
   body{
     font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
     background:radial-gradient(circle at 20% 0%,#1b2a4a,#0b1020 60%);
-    color:#e6edf7;min-height:100vh;display:flex;justify-content:center;align-items:center;padding:16px;
+    color:#e6edf7;min-height:100vh;display:flex;justify-content:center;align-items:center;padding:16px;overflow:hidden;
   }
   .app{
-    width:100%;max-width:780px;height:min(920px,96vh);
+    width:100%;max-width:780px;height:min(920px,100dvh);
     display:flex;flex-direction:column;
     background:rgba(255,255,255,.04);
     border:1px solid rgba(255,255,255,.08);
@@ -22,13 +21,10 @@
     box-shadow:0 24px 70px rgba(0,0,0,.55);position:relative;
   }
 
-  /* Настройка под телефоны */
+  /* Мобильная адаптация */
   @media (max-width: 600px) {
-    body { padding: 0; align-items: flex-start; }
+    body { padding: 0; }
     .app { height: 100dvh; border-radius: 0; max-width: 100%; border: none; }
-    .presets { grid-template-columns: repeat(3, 1fr) !important; gap: 6px !important; }
-    .preset { padding: 12px 4px !important; } /* Крупные кнопки для пальцев */
-    .panel { padding: 10px 12px !important; }
   }
 
   /* --- ШАПКА --- */
@@ -47,99 +43,124 @@
   .gear-btn {
     margin-left: auto; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.1);
     color: #fff; width: 42px; height: 42px; border-radius: 50%; font-size: 20px;
-    cursor: pointer; transition: 0.3s; display: grid; place-items: center;
+    cursor: pointer; transition: 0.3s; display: grid; place-items: center; z-index: 101;
   }
   .gear-btn:hover { background: rgba(255,255,255,.15); transform: rotate(45deg); }
+  .gear-btn.active { background: #4f8cff; border-color: #4f8cff; }
 
-  /* --- ЭКВАЛАЙЗЕР (ВЫПАДАЮЩАЯ ПАНЕЛЬ) --- */
-  .eq-panel {
-    position: absolute; top: 75px; right: 20px; width: 260px;
-    background: rgba(20, 30, 50, 0.95); backdrop-filter: blur(20px);
-    border: 1px solid rgba(255,255,255,.15); border-radius: 16px;
-    padding: 16px; z-index: 100; display: none; flex-direction: column; gap: 12px;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+  /* --- ПАНЕЛЬ НАСТРОЕК (ВЫЕЗЖАЮЩАЯ) --- */
+  .overlay {
+    position: absolute; inset: 0; background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(4px); z-index: 90; display: none; opacity: 0;
+    transition: opacity 0.3s;
   }
-  .eq-panel.show { display: flex; animation: pop .2s ease; }
-  .eq-panel h3 { font-size: 13px; color: #8ea2c0; text-transform: uppercase; letter-spacing: 1px; text-align: center; margin-bottom: 4px;}
-  .eq-row { display: flex; flex-direction: column; gap: 4px; }
+  .overlay.show { display: block; opacity: 1; }
+
+  .settings-panel {
+    position: absolute; top: 0; right: 0; bottom: 0; width: 85%; max-width: 320px;
+    background: rgba(20, 30, 50, 0.98); border-left: 1px solid rgba(255,255,255,.1);
+    z-index: 100; transform: translateX(100%); transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex; flex-direction: column;
+  }
+  .settings-panel.show { transform: translateX(0); }
+  
+  .settings-header {
+    padding: 20px; border-bottom: 1px solid rgba(255,255,255,.1);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .settings-header h2 { font-size: 18px; font-weight: 600; }
+  .close-btn { background: none; border: none; color: #8ea2c0; font-size: 24px; cursor: pointer; }
+
+  .settings-content {
+    padding: 20px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 24px;
+  }
+  
+  .section-title { font-size: 12px; color: #8ea2c0; text-transform: uppercase; letter-spacing: 1px; margin-bottom: -10px;}
+
+  /* Сетка пресетов */
+  .presets{display:grid;grid-template-columns:repeat(3, 1fr);gap:8px}
+  .preset{
+    display:flex;flex-direction:column;align-items:center;gap:4px;
+    padding:12px 4px;border-radius:12px;cursor:pointer;
+    background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);
+    color:#e6edf7;font-size:11.5px;font-weight:600;transition:.2s;
+  }
+  .preset:hover:not(.processing){background:rgba(255,255,255,.12);}
+  .preset.active{background:linear-gradient(135deg,#4f8cff,#6b5bff);border-color:#6b5bff;
+                 box-shadow:0 4px 14px rgba(79,140,255,.4)}
+  .preset .ico{font-size:24px}
+
+  /* Анимация блокировки (красные плитки) */
+  .preset.processing {
+    background: rgba(255, 77, 109, 0.2) !important;
+    border-color: #ff4d6d !important;
+    color: #ff4d6d !important;
+    cursor: not-allowed;
+    animation: pulseRed 1.5s infinite;
+  }
+  @keyframes pulseRed {
+    0% { box-shadow: 0 0 0 0 rgba(255, 77, 109, 0.4); }
+    70% { box-shadow: 0 0 0 10px rgba(255, 77, 109, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(255, 77, 109, 0); }
+  }
+
+  /* Ползунки */
+  .slider-group { display: flex; flex-direction: column; gap: 12px; }
+  .slider-row{display:flex;align-items:center;gap:12px;font-size:13px;color:#c9d5e8; transition: opacity 0.3s;}
+  .slider-row.disabled { opacity: 0.4; pointer-events: none; }
+  .slider-row input[type=range]{flex:1;-webkit-appearance:none;height:6px;border-radius:3px;background:rgba(255,255,255,.2);outline:none;}
+  .slider-row input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;cursor:pointer;box-shadow:0 0 0 3px rgba(79,140,255,.5)}
+  .slider-row .val{font-variant-numeric:tabular-nums;font-weight:700;color:#4f8cff;min-width:48px;text-align:right}
+
+  /* Эквалайзер */
+  .eq-group { display: flex; flex-direction: column; gap: 12px; }
+  .eq-row { display: flex; flex-direction: column; gap: 6px; transition: opacity 0.3s;}
+  .eq-row.disabled { opacity: 0.4; pointer-events: none; }
   .eq-row label { font-size: 12px; display: flex; justify-content: space-between; color: #c9d5e8; }
   .eq-row span { color: #4f8cff; font-weight: bold; }
-  .eq-row input[type=range] {
-    -webkit-appearance: none; width: 100%; height: 4px; border-radius: 2px;
-    background: rgba(255,255,255,.2); outline: none;
-  }
-  .eq-row input[type=range]::-webkit-slider-thumb {
-    -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%;
-    background: #4f8cff; cursor: pointer; box-shadow: 0 0 8px rgba(79,140,255,.8);
-  }
+  .eq-row input[type=range] {-webkit-appearance: none; width: 100%; height: 4px; border-radius: 2px; background: rgba(255,255,255,.2); outline: none;}
+  .eq-row input[type=range]::-webkit-slider-thumb {-webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #4f8cff; cursor: pointer; box-shadow: 0 0 8px rgba(79,140,255,.8);}
 
   /* --- ЧАТ --- */
   #chat{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth}
   #chat::-webkit-scrollbar{width:6px}
   #chat::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:3px}
-  .msg{max-width:85%;padding:12px 15px;border-radius:16px;font-size:14px;line-height:1.45;
-       animation:pop .25s ease;word-wrap:break-word}
+  .msg{max-width:85%;padding:12px 15px;border-radius:16px;font-size:14px;line-height:1.45;animation:pop .25s ease;word-wrap:break-word}
   @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-  .msg.user{align-self:flex-end;background:linear-gradient(135deg,#4f8cff,#6b5bff);
-            border-bottom-right-radius:5px;color:#fff}
-  .msg.bot{align-self:flex-start;background:rgba(255,255,255,.07);
-           border:1px solid rgba(255,255,255,.07);border-bottom-left-radius:5px}
+  .msg.user{align-self:flex-end;background:linear-gradient(135deg,#4f8cff,#6b5bff);border-bottom-right-radius:5px;color:#fff}
+  .msg.bot{align-self:flex-start;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.07);border-bottom-left-radius:5px}
   .msg.bot audio,.msg.user audio{margin-top:8px;width:100%;height:36px}
   .msg .tag{font-size:11px;text-transform:uppercase;letter-spacing:.5px;opacity:.7;margin-bottom:4px;display:block}
-  .dl-btn{display:inline-block;margin-top:8px;padding:6px 12px;background:rgba(255,255,255,.15);
-          border-radius:8px;color:#fff;text-decoration:none;font-size:12px;font-weight:600;transition:.2s}
+  .dl-btn{display:inline-block;margin-top:8px;padding:6px 12px;background:rgba(255,255,255,.15);border-radius:8px;color:#fff;text-decoration:none;font-size:12px;font-weight:600;transition:.2s}
   .dl-btn:hover{background:rgba(255,255,255,.25)}
   .loading{display:flex;gap:5px;align-items:center;padding:4px 0}
   .loading .dot{width:8px;height:8px;border-radius:50%;background:#4f8cff;animation:bounce 1.2s infinite}
   .loading .dot:nth-child(2){animation-delay:.15s}
   .loading .dot:nth-child(3){animation-delay:.3s}
-  @keyframes bounce{0%,80%,100%{opacity:.3;transform:translateY(0)}
-                    40%{opacity:1;transform:translateY(-4px)}}
+  @keyframes bounce{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-4px)}}
 
-  /* --- ПАНЕЛЬ НАСТРОЕК --- */
-  .panel{padding:14px 18px;border-top:1px solid rgba(255,255,255,.07);
-         background:rgba(0,0,0,.15); display: flex; flex-direction: column; gap: 10px;}
-  .presets{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-  .preset{
-    display:flex;flex-direction:column;align-items:center;gap:2px;
-    padding:9px 4px;border-radius:12px;cursor:pointer;
-    background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);
-    color:#e6edf7;font-size:11.5px;font-weight:600;transition:.2s;
+  /* --- НИЖНЯЯ ПАНЕЛЬ (ЗАГРУЗКА И ГЕНЕРАЦИЯ) --- */
+  .bottom-panel {
+    padding: 16px; border-top: 1px solid rgba(255,255,255,.07);
+    background: rgba(0,0,0,.2); display: flex; flex-direction: column; gap: 10px;
   }
-  .preset:hover:not(:disabled){background:rgba(255,255,255,.12);transform:translateY(-2px)}
-  .preset:disabled{opacity:.35;cursor:not-allowed}
-  .preset.active{background:linear-gradient(135deg,#4f8cff,#6b5bff);border-color:#6b5bff;
-                 box-shadow:0 4px 14px rgba(79,140,255,.4)}
-  .preset .ico{font-size:20px}
-
-  .slider-row{display:flex;align-items:center;gap:12px;font-size:12.5px;color:#c9d5e8}
-  .slider-row input[type=range]{
-    flex:1;-webkit-appearance:none;height:6px;border-radius:3px;
-    background:linear-gradient(90deg,#ff4d6d,#ffd93d,#3ddc84);outline:none;
-  }
-  .slider-row input[type=range]::-webkit-slider-thumb{
-    -webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;
-    cursor:pointer;box-shadow:0 0 0 3px rgba(79,140,255,.5)
-  }
-  .slider-row .val{font-variant-numeric:tabular-nums;font-weight:700;color:#4f8cff;min-width:48px;text-align:right}
-
-  /* --- БЛОК ЗАГРУЗКИ И ГЕНЕРАЦИИ --- */
-  .upload { padding: 0 18px 18px; display: flex; flex-direction: column; gap: 10px; }
+  .file-row { display: flex; align-items: center; gap: 10px; }
   .upload-btn {
-    display:flex;align-items:center;justify-content:center;gap:10px;
-    padding:14px;border-radius:14px;cursor:pointer;
+    flex: 1; display:flex;align-items:center;justify-content:center;gap:8px;
+    padding:12px; border-radius:12px; cursor:pointer;
     background:rgba(255,255,255,.08); border: 1px dashed rgba(255,255,255,.3); color:#fff;
-    font-weight:600;font-size:14px;transition:.2s;
+    font-weight:600;font-size:13px;transition:.2s; text-align:center;
   }
   .upload-btn:hover { background:rgba(255,255,255,.12); }
-  .file-info{margin-top:4px;text-align:center;font-size:12px;color:#8ea2c0;font-family:monospace}
+  .upload-btn.disabled { opacity: 0.5; pointer-events: none; }
+  .file-info{font-size:12px;color:#8ea2c0;font-family:monospace; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width: 120px; text-align: right;}
 
   .generate-btn {
-    width: 100%; padding: 16px; border-radius: 14px; border: none;
+    width: 100%; padding: 16px; border-radius: 12px; border: none;
     background: linear-gradient(135deg, #3ddc84, #00b4d8);
     color: #fff; font-size: 16px; font-weight: 700; cursor: pointer;
     box-shadow: 0 6px 20px rgba(61, 220, 132, 0.3); transition: 0.2s;
-    display: flex; justify-content: center; align-items: center; gap: 10px;
+    display: flex; justify-content: center; align-items: center; gap: 8px;
   }
   .generate-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(61, 220, 132, 0.5); }
   .generate-btn:disabled { background: rgba(255,255,255,0.1); color: #66799a; box-shadow: none; cursor: not-allowed; }
@@ -151,48 +172,66 @@
     <div class="avatar">🤖</div>
     <div style="flex:1">
       <h1>ИИ-Смена Голоса PRO</h1>
-      <p><span class="status"></span>версия с эквалайзером</p>
+      <p><span class="status"></span>всё готово к работе</p>
     </div>
-    <button class="gear-btn" id="gearBtn" title="Эквалайзер">⚙️</button>
+    <button class="gear-btn" id="gearBtn" title="Настройки">⚙️</button>
   </header>
 
-  <!-- Эквалайзер -->
-  <div class="eq-panel" id="eqPanel">
-    <h3>Эквалайзер</h3>
-    <div class="eq-row">
-      <label>Низкие (Бас) <span id="valBass">0 дБ</span></label>
-      <input type="range" id="eqBass" min="-12" max="12" value="0" step="1">
+  <!-- Затемнение фона -->
+  <div class="overlay" id="overlay"></div>
+
+  <!-- Выезжающая панель настроек -->
+  <div class="settings-panel" id="settingsPanel">
+    <div class="settings-header">
+      <h2>Настройки</h2>
+      <button class="close-btn" id="closeSettings">✕</button>
     </div>
-    <div class="eq-row">
-      <label>Средние <span id="valMid">0 дБ</span></label>
-      <input type="range" id="eqMid" min="-12" max="12" value="0" step="1">
-    </div>
-    <div class="eq-row">
-      <label>Высокие <span id="valTreble">0 дБ</span></label>
-      <input type="range" id="eqTreble" min="-12" max="12" value="0" step="1">
+    
+    <div class="settings-content">
+      <div class="section-title">Выберите пресет</div>
+      <div class="presets" id="presets"></div>
+
+      <div class="section-title">Высота тона</div>
+      <div class="slider-group" id="pitchGroup">
+        <div class="slider-row" id="pitchRow">
+          <span>🎚️ Тон</span>
+          <input type="range" id="pitchSlider" min="0.5" max="2" step="0.01" value="1.0">
+          <span class="val" id="pitchVal">1.00×</span>
+        </div>
+      </div>
+
+      <div class="section-title">Эквалайзер</div>
+      <div class="eq-group" id="eqGroup">
+        <div class="eq-row">
+          <label>Низкие (Бас) <span id="valBass">0 дБ</span></label>
+          <input type="range" id="eqBass" min="-12" max="12" value="0" step="1">
+        </div>
+        <div class="eq-row">
+          <label>Средние <span id="valMid">0 дБ</span></label>
+          <input type="range" id="eqMid" min="-12" max="12" value="0" step="1">
+        </div>
+        <div class="eq-row">
+          <label>Высокие <span id="valTreble">0 дБ</span></label>
+          <input type="range" id="eqTreble" min="-12" max="12" value="0" step="1">
+        </div>
+      </div>
     </div>
   </div>
 
+  <!-- Чат -->
   <div id="chat"></div>
 
-  <div class="panel">
-    <div class="presets" id="presets"></div>
-    <div class="slider-row">
-      <span>🎚️ Тон</span>
-      <input type="range" id="pitchSlider" min="0.5" max="2" step="0.01" value="1.0">
-      <span class="val" id="pitchVal">1.00×</span>
+  <!-- Нижняя панель -->
+  <div class="bottom-panel">
+    <div class="file-row">
+      <label class="upload-btn" id="uploadLabel">
+        📁 Выбрать файл
+        <input type="file" id="fileInput" accept="audio/*" hidden>
+      </label>
+      <div class="file-info" id="fileInfo">Не выбран</div>
     </div>
-  </div>
-
-  <div class="upload">
-    <label class="upload-btn" id="uploadLabel">
-      📁 1. Выбрать запись
-      <input type="file" id="fileInput" accept="audio/*" hidden>
-    </label>
-    <div class="file-info" id="fileInfo">Файл не выбран</div>
-    
     <button class="generate-btn" id="btnGenerate" disabled>
-      ✨ 2. Сгенерировать голос
+      ✨ Сгенерировать голос
     </button>
   </div>
 </div>
@@ -208,8 +247,17 @@ const presetsEl  = document.getElementById('presets');
 const pitchSlider= document.getElementById('pitchSlider');
 const pitchVal   = document.getElementById('pitchVal');
 const btnGenerate= document.getElementById('btnGenerate');
+const uploadLabel= document.getElementById('uploadLabel');
+
+// UI Элементы панели настроек
 const gearBtn    = document.getElementById('gearBtn');
-const eqPanel    = document.getElementById('eqPanel');
+const settingsPanel = document.getElementById('settingsPanel');
+const overlay    = document.getElementById('overlay');
+const closeSettings = document.getElementById('closeSettings');
+
+// Ползунки и их контейнеры (для блокировки)
+const pitchRow = document.getElementById('pitchRow');
+const eqRows = document.querySelectorAll('.eq-row');
 
 // Эквалайзер элементы
 const eqBassSlider = document.getElementById('eqBass');
@@ -235,7 +283,27 @@ const PRESETS = {
 };
 
 /* ================================================================
-   ИНТЕРФЕЙС И ЛОГИКА
+   УПРАВЛЕНИЕ ПАНЕЛЬЮ НАСТРОЕК
+   ================================================================ */
+function toggleSettings(show) {
+  if (show) {
+    settingsPanel.classList.add('show');
+    overlay.classList.add('show');
+    gearBtn.classList.add('active');
+  } else {
+    settingsPanel.classList.remove('show');
+    overlay.classList.remove('show');
+    gearBtn.classList.remove('active');
+  }
+}
+
+gearBtn.addEventListener('click', () => toggleSettings(!settingsPanel.classList.contains('show')));
+closeSettings.addEventListener('click', () => toggleSettings(false));
+overlay.addEventListener('click', () => toggleSettings(false));
+
+
+/* ================================================================
+   ЛОГИКА ИНТЕРФЕЙСА
    ================================================================ */
 
 // 1. Отрисовка кнопок пресетов
@@ -248,38 +316,25 @@ Object.entries(PRESETS).forEach(([key, p]) => {
   presetsEl.appendChild(btn);
 });
 
-// 2. Выбор пресета (не генерирует, а только меняет настройки)
+// 2. Выбор пресета
 function selectPreset(key) {
   if (!uploadedBuffer || isProcessing) return;
   activePreset = key;
   const p = PRESETS[key];
   
-  // Подсветка кнопки
   document.querySelectorAll('.preset').forEach(b =>
     b.classList.toggle('active', b.dataset.preset === key));
   
-  // Автоматически двигаем ползунок под пресет
   pitchSlider.value = p.pitch;
   pitchVal.textContent = p.pitch.toFixed(2) + '×';
 }
 
-// 3. Движение ползунка тона (просто обновляет значение)
+// 3. Ползунок тона
 pitchSlider.addEventListener('input', () => {
   pitchVal.textContent = parseFloat(pitchSlider.value).toFixed(2) + '×';
-  // Пресет не сбрасываем, но можем визуально показать, что тон изменен вручную
 });
 
-// 4. Эквалайзер (открытие/закрытие)
-gearBtn.addEventListener('click', (e) => {
-  e.stopPropagation();
-  eqPanel.classList.toggle('show');
-});
-document.addEventListener('click', (e) => {
-  if (!eqPanel.contains(e.target) && e.target !== gearBtn) {
-    eqPanel.classList.remove('show');
-  }
-});
-// Обновление значений эквалайзера на UI
+// 4. Эквалайзер
 function updateEqUI() {
   document.getElementById('valBass').textContent = (eqBassSlider.value > 0 ? '+' : '') + eqBassSlider.value + ' дБ';
   document.getElementById('valMid').textContent = (eqMidSlider.value > 0 ? '+' : '') + eqMidSlider.value + ' дБ';
@@ -294,7 +349,7 @@ fileInput.addEventListener('change', async (e) => {
   const file = e.target.files[0];
   if (!file) return;
 
-  fileInfo.textContent = `⏳ Загрузка: ${file.name}...`;
+  fileInfo.textContent = `⏳ Загрузка...`;
   btnGenerate.disabled = true;
 
   try {
@@ -303,36 +358,62 @@ fileInput.addEventListener('change', async (e) => {
 
     uploadedBuffer = buffer;
     uploadedName = file.name.replace(/\.[^.]+$/, '');
-    fileInfo.textContent = `✅ ${file.name} · ${buffer.duration.toFixed(1)} с`;
+    fileInfo.textContent = `✅ ${file.name.substring(0, 15)}...`; // Обрезаем длинные имена для мобилки
     
-    // Разблокируем кнопку генерации
     btnGenerate.disabled = false;
 
-    // Сообщение пользователя
     const blob = audioBufferToWav(buffer);
     addAudioMessage(URL.createObjectURL(blob), `Загружена запись: ${file.name}`, 'user', 'Вы');
-
-    addTextMessage(`Файл готов! Настройте пресет, тон и эквалайзер, затем нажмите «Сгенерировать голос».`, 'bot', 'ИИ');
+    addTextMessage(`Файл готов! Откройте ⚙️ настройки, выберите голос и нажмите «Сгенерировать».`, 'bot', 'ИИ');
+    
+    // Автоматически открываем настройки после загрузки для удобства
+    toggleSettings(true);
 
   } catch (err) {
-    fileInfo.textContent = '❌ Ошибка чтения файла';
+    fileInfo.textContent = '❌ Ошибка';
   }
   fileInput.value = '';
 });
 
-// 6. Кнопка СГЕНЕРИРОВАТЬ
+// 6. Блокировка/Разблокировка интерфейса
+function setInterfaceLock(lock) {
+  isProcessing = lock;
+  
+  // Красные плитки пресетов
+  document.querySelectorAll('.preset').forEach(b => {
+    if (lock) b.classList.add('processing');
+    else b.classList.remove('processing');
+  });
+
+  // Блокировка ползунков
+  if (lock) {
+    pitchRow.classList.add('disabled');
+    eqRows.forEach(r => r.classList.add('disabled'));
+    uploadLabel.classList.add('disabled');
+  } else {
+    pitchRow.classList.remove('disabled');
+    eqRows.forEach(r => r.classList.remove('disabled'));
+    uploadLabel.classList.remove('disabled');
+  }
+}
+
+// 7. Кнопка СГЕНЕРИРОВАТЬ
 btnGenerate.addEventListener('click', async () => {
   if (!uploadedBuffer || isProcessing) return;
-  isProcessing = true;
+  
+  // Блокируем весь интерфейс (плитки краснеют)
+  setInterfaceLock(true);
   btnGenerate.disabled = true;
   btnGenerate.textContent = '⏳ Обработка...';
+
+  // Закрываем настройки, чтобы не мешали смотреть на чат
+  toggleSettings(false);
 
   const pitch = parseFloat(pitchSlider.value);
   const effect = PRESETS[activePreset].effect;
   const presetName = PRESETS[activePreset].name;
   const presetIco = PRESETS[activePreset].ico;
   
-  // Получаем настройки эквалайзера
   const eq = {
     bass: parseFloat(eqBassSlider.value),
     mid: parseFloat(eqMidSlider.value),
@@ -341,7 +422,6 @@ btnGenerate.addEventListener('click', async () => {
 
   const loadingDiv = addLoadingMessage(`🎛️ Генерирую голос (${presetName})...`);
 
-  // Даем UI отрисоваться
   await new Promise(r => setTimeout(r, 60));
 
   try {
@@ -363,16 +443,10 @@ btnGenerate.addEventListener('click', async () => {
     loadingDiv.remove();
     addTextMessage('⚠️ Ошибка обработки: ' + err.message, 'bot', 'ИИ');
   } finally {
-    isProcessing = false;
+    // Разблокируем интерфейс обратно
+    setInterfaceLock(false);
     btnGenerate.disabled = false;
-    btnGenerate.textContent = '✨ 2. Сгенерировать голос';
-  }
-});
-
-// Поддержка клавиатуры (Enter на ПК для генерации, если фокус на кнопке)
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && document.activeElement === btnGenerate) {
-    btnGenerate.click();
+    btnGenerate.textContent = '✨ Сгенерировать голос';
   }
 });
 
@@ -424,26 +498,22 @@ async function transformAudio(buffer, pitch, effectName, eqSettings) {
   }
 
   // 3. ЭКВАЛАЙЗЕР
-  // Низкие частоты (полка)
   const eqBass = offline.createBiquadFilter();
   eqBass.type = 'lowshelf';
   eqBass.frequency.value = 320;
   eqBass.gain.value = eqSettings.bass;
   
-  // Средние частоты (пик)
   const eqMid = offline.createBiquadFilter();
   eqMid.type = 'peaking';
   eqMid.frequency.value = 1000;
   eqMid.Q.value = 1;
   eqMid.gain.value = eqSettings.mid;
   
-  // Высокие частоты (полка)
   const eqTreble = offline.createBiquadFilter();
   eqTreble.type = 'highshelf';
   eqTreble.frequency.value = 3200;
   eqTreble.gain.value = eqSettings.treble;
 
-  // Соединяем эквалайзер в цепь
   node.connect(eqBass);
   eqBass.connect(eqMid);
   eqMid.connect(eqTreble);
@@ -452,7 +522,6 @@ async function transformAudio(buffer, pitch, effectName, eqSettings) {
   return await offline.startRendering();
 }
 
-// Гранулярный питч-шифтер (без изменений)
 function schedulePitchShift(ctx, buffer, pitch, destination) {
   const G_out = 0.05;
   const overlap = 0.5;
@@ -519,7 +588,6 @@ function addLoadingMessage(text) {
   return div;
 }
 
-// Конвертация в WAV (без изменений)
 function audioBufferToWav(buffer) {
   const numCh = buffer.numberOfChannels, sr = buffer.sampleRate, len = buffer.length, bps = 2;
   const blockAlign = numCh * bps, dataSize = len * blockAlign;
@@ -541,9 +609,8 @@ function audioBufferToWav(buffer) {
   return new Blob([arr], { type: 'audio/wav' });
 }
 
-// Приветствие
 window.addEventListener('load', () => {
-  addTextMessage('Привет! 👋 Я обновленный ИИ-чат. Загрузите запись, настройте голос в панели, настройте эквалайзер (⚙️) и нажмите «Сгенерировать».', 'bot', 'ИИ');
+  addTextMessage('Привет! 👋 Я обновленный ИИ-чат. Нажмите «Выбрать файл», настройте голос в меню ⚙️ и нажмите «Сгенерировать».', 'bot', 'ИИ');
 });
 </script>
 </body>
