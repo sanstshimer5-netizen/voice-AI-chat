@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎤 ИИ-Чат: Смена Голоса</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+    background:radial-gradient(circle at 20% 0%,#1b2a4a,#0b1020 60%);
+    color:#e6edf7;min-height:100vh;display:flex;justify-content:center;align-items:center;padding:16px;
+  }
+  .app{
+    width:100%;max-width:780px;height:min(920px,96vh);
+    display:flex;flex-direction:column;
+    background:rgba(255,255,255,.04);
+    border:1px solid rgba(255,255,255,.08);
+    border-radius:22px;overflow:hidden;backdrop-filter:blur(14px);
+    box-shadow:0 24px 70px rgba(0,0,0,.55);
+  }
+  header{display:flex;align-items:center;gap:12px;padding:16px 20px;
+         border-bottom:1px solid rgba(255,255,255,.07);
+         background:rgba(255,255,255,.03)}
+  .avatar{width:42px;height:42px;border-radius:50%;
+          background:linear-gradient(135deg,#4f8cff,#a855f7);
+          display:grid;place-items:center;font-size:20px;
+          box-shadow:0 0 20px rgba(79,140,255,.5)}
+  header h1{font-size:16px;font-weight:600}
+  header p{font-size:12px;color:#8ea2c0}
+  .status{width:8px;height:8px;border-radius:50%;background:#3ddc84;display:inline-block;margin-right:6px}
+
+  #chat{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth}
+  #chat::-webkit-scrollbar{width:6px}
+  #chat::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:3px}
+
+  .msg{max-width:80%;padding:12px 15px;border-radius:16px;font-size:14px;line-height:1.45;
+       animation:pop .25s ease;word-wrap:break-word}
+  @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .msg.user{align-self:flex-end;background:linear-gradient(135deg,#4f8cff,#6b5bff);
+            border-bottom-right-radius:5px;color:#fff}
+  .msg.bot{align-self:flex-start;background:rgba(255,255,255,.07);
+           border:1px solid rgba(255,255,255,.07);border-bottom-left-radius:5px}
+  .msg.bot audio,.msg.user audio{margin-top:8px;width:100%;max-width:340px;height:36px}
+  .msg .tag{font-size:11px;text-transform:uppercase;letter-spacing:.5px;opacity:.7;margin-bottom:4px;display:block}
+  .msg .filename{font-family:monospace;font-size:12.5px;background:rgba(0,0,0,.25);
+                 padding:2px 7px;border-radius:6px}
+  .dl-btn{display:inline-block;margin-top:8px;padding:6px 12px;background:rgba(255,255,255,.15);
+          border-radius:8px;color:#fff;text-decoration:none;font-size:12px;font-weight:600;
+          transition:.2s}
+  .dl-btn:hover{background:rgba(255,255,255,.25)}
+  .loading{display:flex;gap:5px;align-items:center;padding:4px 0}
+  .loading .dot{width:8px;height:8px;border-radius:50%;background:#4f8cff;animation:bounce 1.2s infinite}
+  .loading .dot:nth-child(2){animation-delay:.15s}
+  .loading .dot:nth-child(3){animation-delay:.3s}
+  @keyframes bounce{0%,80%,100%{opacity:.3;transform:translateY(0)}
+                    40%{opacity:1;transform:translateY(-4px)}}
+
+  /* Панель выбора голоса */
+  .panel{padding:14px 18px;border-top:1px solid rgba(255,255,255,.07);
+         background:rgba(0,0,0,.15)}
+  .panel-title{font-size:12px;color:#8ea2c0;text-transform:uppercase;letter-spacing:.6px;margin-bottom:10px}
+  .presets{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+  .preset{
+    display:flex;flex-direction:column;align-items:center;gap:2px;
+    padding:9px 4px;border-radius:12px;cursor:pointer;
+    background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);
+    color:#e6edf7;font-size:11.5px;font-weight:600;transition:.2s;
+  }
+  .preset .ico{font-size:20px}
+  .preset:hover:not(:disabled){background:rgba(255,255,255,.12);transform:translateY(-2px)}
+  .preset:disabled{opacity:.35;cursor:not-allowed}
+  .preset.active{background:linear-gradient(135deg,#4f8cff,#6b5bff);border-color:#6b5bff;
+                 box-shadow:0 4px 14px rgba(79,140,255,.4)}
+
+  .slider-row{display:flex;align-items:center;gap:12px;font-size:12.5px;color:#c9d5e8}
+  .slider-row input[type=range]{
+    flex:1;-webkit-appearance:none;height:6px;border-radius:3px;
+    background:linear-gradient(90deg,#ff4d6d,#ffd93d,#3ddc84);outline:none;
+  }
+  .slider-row input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;
+    cursor:pointer;box-shadow:0 0 0 3px rgba(79,140,255,.5)
+  }
+  .slider-row .val{font-variant-numeric:tabular-nums;font-weight:700;color:#4f8cff;min-width:48px;text-align:right}
+
+  /* Загрузка */
+  .upload{padding:14px 18px 18px}
+  .upload-btn{
+    display:flex;align-items:center;justify-content:center;gap:10px;
+    padding:14px;border-radius:14px;cursor:pointer;
+    background:linear-gradient(135deg,#4f8cff,#6b5bff);color:#fff;
+    font-weight:600;font-size:14px;transition:.2s;
+    box-shadow:0 6px 18px rgba(79,140,255,.3);
+  }
+  .upload-btn:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(79,140,255,.45)}
+  .upload-btn.disabled{opacity:.5;cursor:wait;pointer-events:none}
+  .file-info{margin-top:8px;text-align:center;font-size:12px;color:#8ea2c0;font-family:monospace}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="avatar">🤖</div>
+    <div style="flex:1">
+      <h1>Голосовой ИИ-Чат</h1>
+      <p><span class="status"></span>загрузите запись — выберите новый голос</p>
+    </div>
+  </header>
+
+  <div id="chat"></div>
+
+  <div class="panel">
+    <div class="panel-title">Выберите голос</div>
+    <div class="presets" id="presets"></div>
+    <div class="slider-row">
+      <span>🎚️ Тон</span>
+      <input type="range" id="pitchSlider" min="0.5" max="2" step="0.05" value="1.0">
+      <span class="val" id="pitchVal">1.00×</span>
+    </div>
+  </div>
+
+  <div class="upload">
+    <label class="upload-btn" id="uploadLabel">
+      📁 Загрузить запись с диктофона
+      <input type="file" id="fileInput" accept="audio/*" hidden>
+    </label>
+    <div class="file-info" id="fileInfo">Файл не выбран · mp3, wav, m4a, ogg</div>
+  </div>
+</div>
+
+<script>
+/* ================================================================
+   ГОЛОСОВОЙ ИИ-ЧАТ — СМЕНА ГОЛОСА
+   Логика: пользователь загружает запись → выбирает голос →
+   ИИ обрабатывает (питч-шифт + эффекты) → проигрывает результат.
+   ================================================================ */
+
+const chatEl     = document.getElementById('chat');
+const fileInput  = document.getElementById('fileInput');
+const fileInfo   = document.getElementById('fileInfo');
+const presetsEl  = document.getElementById('presets');
+const pitchSlider= document.getElementById('pitchSlider');
+const pitchVal   = document.getElementById('pitchVal');
+const uploadLabel= document.getElementById('uploadLabel');
+
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+let uploadedBuffer = null;
+let uploadedName = '';
+let activePreset = 'original';
+let isProcessing = false;
+
+/* ---------- Пресеты голосов ---------- */
+const PRESETS = {
+  original:{ico:'🎤', name:'Оригинал', pitch:1.00, effect:null},
+  female:  {ico:'👩', name:'Женский', pitch:1.32, effect:null},
+  male:    {ico:'👨', name:'Мужской', pitch:0.76, effect:null},
+  child:   {ico:'🧒', name:'Ребёнок', pitch:1.50, effect:null},
+  demon:   {ico:'😈', name:'Демон',   pitch:0.60, effect:null},
+  robot:   {ico:'🤖', name:'Робот',   pitch:1.05, effect:'robot'},
+  ghost:   {ico:'👻', name:'Призрак', pitch:1.12, effect:'ghost'},
+  chipmunk:{ico:'🐿️', name:'Бурундук',pitch:1.75, effect:null},
+};
+
+/* ---------- Интерфейс чата ---------- */
+function addTextMessage(text, who='bot', tag) {
+  const div = document.createElement('div');
+  div.className = 'msg ' + who;
+  if (tag) {
+    const t = document.createElement('span');
+    t.className = 'tag';
+    t.textContent = tag;
+    div.appendChild(t);
+  }
+  const p = document.createElement('div');
+  p.textContent = text;
+  div.appendChild(p);
+  chatEl.appendChild(div);
+  chatEl.scrollTop = chatEl.scrollHeight;
+  return div;
+}
+
+function addAudioMessage(blobUrl, text, who, tag, filename) {
+  const div = document.createElement('div');
+  div.className = 'msg ' + who;
+
+  if (tag) {
+    const t = document.createElement('span');
+    t.className = 'tag';
+    t.textContent = tag;
+    div.appendChild(t);
+  }
+
+  const p = document.createElement('div');
+  p.textContent = text;
+  div.appendChild(p);
+
+  const audio = document.createElement('audio');
+  audio.controls = true;
+  audio.src = blobUrl;
+  div.appendChild(audio);
+
+  if (who === 'bot') {
+    const a = document.createElement('a');
+    a.className = 'dl-btn';
+    a.href = blobUrl;
+    a.download = (filename || 'voice.wav');
+    a.textContent = '💾 Скачать WAV';
+    div.appendChild(a);
+  }
+
+  chatEl.appendChild(div);
+  chatEl.scrollTop = chatEl.scrollHeight;
+  return { div, audio };
+}
+
+function addLoadingMessage(text) {
+  const div = document.createElement('div');
+  div.className = 'msg bot';
+  const t = document.createElement('span');
+  t.className = 'tag';
+  t.textContent = 'ИИ';
+  div.appendChild(t);
+  const p = document.createElement('div');
+  p.textContent = text;
+  div.appendChild(p);
+  const ld = document.createElement('div');
+  ld.className = 'loading';
+  ld.innerHTML = '<span class="dot"></span><span class="dot"></span><span class="dot"></span>';
+  div.appendChild(ld);
+  chatEl.appendChild(div);
+  chatEl.scrollTop = chatEl.scrollHeight;
+  return div;
+}
+
+/* ---------- Пресеты в UI ---------- */
+Object.entries(PRESETS).forEach(([key, p]) => {
+  const btn = document.createElement('button');
+  btn.className = 'preset' + (key === 'original' ? ' active' : '');
+  btn.dataset.preset = key;
+  btn.innerHTML = `<span class="ico">${p.ico}</span><span>${p.name}</span>`;
+  btn.disabled = true;
+  btn.addEventListener('click', () => selectPreset(key));
+  presetsEl.appendChild(btn);
+});
+
+function setPresetsEnabled(enabled) {
+  document.querySelectorAll('.preset').forEach(b => b.disabled = !enabled);
+}
+
+function selectPreset(key) {
+  if (!uploadedBuffer || isProcessing) return;
+  activePreset = key;
+  const p = PRESETS[key];
+  document.querySelectorAll('.preset').forEach(b =>
+    b.classList.toggle('active', b.dataset.preset === key));
+  // синхронизация слайдера
+  pitchSlider.value = p.pitch;
+  pitchVal.textContent = p.pitch.toFixed(2) + '×';
+  // запуск обработки
+  processAndReply(p.pitch, p.effect, p.name, p.ico);
+}
+
+/* ---------- Слайдер тона ---------- */
+pitchSlider.addEventListener('input', () => {
+  pitchVal.textContent = parseFloat(pitchSlider.value).toFixed(2) + '×';
+  // снимаем активный пресет, т.к. ручное управление
+  document.querySelectorAll('.preset').forEach(b => b.classList.remove('active'));
+});
+
+/* ---------- Загрузка файла ---------- */
+fileInput.addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  fileInfo.textContent = `⏳ Загрузка: ${file.name}...`;
+
+  try {
+    const arrayBuffer = await file.arrayBuffer();
+    const buffer = await audioCtx.decodeAudioData(arrayBuffer);
+
+    if (buffer.duration > 60) {
+      addTextMessage('⚠️ Файл длиннее 60 секунд. Обработка может занять много времени. Для демо рекомендую отрывок до 30 секунд.', 'bot', 'ИИ');
+    }
+
+    uploadedBuffer = buffer;
+    uploadedName = file.name.replace(/\.[^.]+$/, '');
+    fileInfo.textContent = `✅ ${file.name} · ${buffer.duration.toFixed(1)} с · ${buffer.sampleRate} Гц`;
+    setPresetsEnabled(true);
+
+    // Сообщение пользователя с плеером оригинала
+    const blob = audioBufferToWav(buffer);
+    const url = URL.createObjectURL(blob);
+    addAudioMessage(url, `Загружена запись: ${file.name}`, 'user', 'Вы', null);
+
+    // Ответ ИИ
+    const tagText = `ИИ`;
+    const msg = addTextMessage(
+      `Отлично, я получил вашу запись длиной ${buffer.duration.toFixed(1)} с! 👂 Теперь выберите голос в панели ниже — и я переделаю его: женский, мужской, робот, демон, призрак и т.д.`,
+      'bot', tagText);
+
+    // Автозапуск оригинального звука не нужен
+  } catch (err) {
+    console.error(err);
+    fileInfo.textContent = '❌ Не удалось прочитать файл';
+    addTextMessage('Не получилось прочитать аудио. Попробуйте другой формат (mp3, wav, m4a, ogg).', 'bot', 'ИИ');
+  }
+
+  fileInput.value = ''; // позволяет повторно выбрать тот же файл
+});
+
+/* ================================================================
+   ЯДРО: обработка голоса
+   ================================================================ */
+
+async function processAndReply(pitch, effect, name, ico) {
+  if (!uploadedBuffer || isProcessing) return;
+  isProcessing = true;
+  uploadLabel.classList.add('disabled');
+
+  const loadingDiv = addLoadingMessage(`🎛️ Обрабатываю голос в стиле «${name}»...`);
+
+  // даём UI отрисоваться
+  await new Promise(r => setTimeout(r, 60));
+
+  try {
+    const rendered = await transformAudio(uploadedBuffer, pitch, effect);
+    loadingDiv.remove();
+
+    const wavBlob = audioBufferToWav(rendered);
+    const url = URL.createObjectURL(wavBlob);
+
+    const { audio } = addAudioMessage(
+      url,
+      `✅ Готово! Ваша запись в стиле ${ico} ${name} (тон ${pitch.toFixed(2)}×).`,
+      'bot', 'ИИ', `voice_${name.toLowerCase()}.wav`
+    );
+
+    // автоплей результата
+    try { await audio.play(); } catch(_) {}
+
+  } catch (err) {
+    console.error(err);
+    loadingDiv.remove();
+    addTextMessage('⚠️ Ошибка обработки: ' + err.message, 'bot', 'ИИ');
+  } finally {
+    isProcessing = false;
+    uploadLabel.classList.remove('disabled');
+  }
+}
+
+/* ---------- Главная функция трансформации ---------- */
+async function transformAudio(buffer, pitch, effectName) {
+  const sr = buffer.sampleRate;
+  const totalDur = buffer.duration + 0.8; // хвост для эха
+  const channels = Math.min(2, buffer.numberOfChannels);
+
+  const offline = new OfflineAudioContext(
+    channels,
+    Math.ceil(totalDur * sr),
+    sr
+  );
+
+  // 1) Питч-шифтер через гранулярный синтез
+  const pitchOut = offline.createGain();
+  pitchOut.gain.value = 1.0;
+  schedulePitchShift(offline, buffer, pitch, pitchOut);
+
+  // 2) Эффекты
+  let node = pitchOut;
+
+  if (effectName === 'robot') {
+    // кольцевая модуляция
+    const ring = offline.createGain();
+    ring.gain.value = 0;
+    const lfo = offline.createOscillator();
+    lfo.frequency.value = 45;
+    lfo.type = 'sine';
+    lfo.connect(ring.gain);
+    lfo.start();
+    node.connect(ring);
+    node = ring;
+  }
+
+  if (effectName === 'ghost') {
+    // эхо с обратной связью
+    const delay = offline.createDelay(2);
+    delay.delayTime.value = 0.28;
+    const fb = offline.createGain();
+    fb.gain.value = 0.35;
+    const wet = offline.createGain();
+    wet.gain.value = 0.55;
+    const dry = offline.createGain();
+    dry.gain.value = 0.75;
+    const merger = offline.createGain();
+
+    node.connect(dry);
+    dry.connect(merger);
+
+    node.connect(delay);
+    delay.connect(fb);
+    fb.connect(delay);
+    delay.connect(wet);
+    wet.connect(merger);
+
+    node = merger;
+  }
+
+  node.connect(offline.destination);
+
+  return await offline.startRendering();
+}
+
+/* ---------- Гранулярный питч-шифтер ----------
+   Идея: нарезаем аудио на короткие зёрна по 50 мс,
+   проигрываем их со скоростью pitch (меняя высоту тона),
+   но стартуем каждое зерно через одинаковые интервалы
+   в выходном времени — так длительность сохраняется.
+
+   Требование: pitch >= 0.5 (ниже — были бы провалы в сигнале).
+*/
+function schedulePitchShift(ctx, buffer, pitch, destination) {
+  const G_out = 0.05;              // длительность зерна в выходе (50 мс)
+  const overlap = 0.5;             // 50% перекрытие
+  const H = G_out * (1 - overlap); // шаг между зёрнами в выходе
+  const G_in = G_out * pitch;      // длина куска из оригинала
+  const totalDur = buffer.duration;
+
+  const numGrains = Math.ceil(totalDur / H) + 2;
+
+  for (let k = 0; k < numGrains; k++) {
+    const inPos = k * H;
+    if (inPos >= totalDur) break;
+
+    const avail = totalDur - inPos;
+    const slice = Math.min(G_in, avail);
+    if (slice < 0.002) break;
+
+    const outDur = slice / pitch;
+
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.playbackRate.value = pitch;
+
+    const g = ctx.createGain();
+    const t0 = k * H;
+    // треугольная огибающая: плавный вход/выход без щелчков
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(1, t0 + outDur * 0.5);
+    g.gain.linearRampToValueAtTime(0, t0 + outDur);
+
+    src.connect(g).connect(destination);
+    src.start(t0, inPos, slice);
+  }
+}
+
+/* ---------- WAV-кодировщик для скачивания ---------- */
+function audioBufferToWav(buffer) {
+  const numCh = buffer.numberOfChannels;
+  const sr = buffer.sampleRate;
+  const len = buffer.length;
+  const bps = 2;
+  const blockAlign = numCh * bps;
+  const dataSize = len * blockAlign;
+  const arr = new ArrayBuffer(44 + dataSize);
+  const v = new DataView(arr);
+
+  const ws = (off, s) => { for (let i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); };
+  ws(0,'RIFF'); v.setUint32(4, 36 + dataSize, true); ws(8,'WAVE');
+  ws(12,'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true);
+  v.setUint16(22, numCh, true); v.setUint32(24, sr, true);
+  v.setUint32(28, sr * blockAlign, true); v.setUint16(32, blockAlign, true);
+  v.setUint16(34, 16, true); ws(36,'data'); v.setUint32(40, dataSize, true);
+
+  const ch = [];
+  for (let c = 0; c < numCh; c++) ch.push(buffer.getChannelData(c));
+
+  let off = 44;
+  for (let i = 0; i < len; i++) {
+    for (let c = 0; c < numCh; c++) {
+      let s = Math.max(-1, Math.min(1, ch[c][i]));
+      s = s < 0 ? s * 0x8000 : s * 0x7FFF;
+      v.setInt16(off, s, true); off += 2;
+    }
+  }
+  return new Blob([arr], { type: 'audio/wav' });
+}
+
+/* ---------- Стартовое сообщение ---------- */
+window.addEventListener('load', () => {
+  addTextMessage(
+    'Привет! 👋 Я голосовой ИИ-чат. Загрузите запись с диктофона (кнопка ниже) — и я переделаю ваш голос в женский, мужской, робота, демона, призрака, бурундука и т.д. 🎛️',
+    'bot', 'ИИ'
+  );
+});
+</script>
+</body>
+</html>
