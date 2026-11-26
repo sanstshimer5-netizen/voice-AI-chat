@@ -2,10 +2,12 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>🎤 ИИ-Чат: Смена Голоса</title>
+<!-- Отключаем зум на телефонах для удобства -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🎤 ИИ-Смена Голоса PRO</title>
 <style>
-  *{box-sizing:border-box;margin:0;padding:0}
+  /* --- БАЗОВЫЕ СТИЛИ И АДАПТИВНОСТЬ --- */
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
   body{
     font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
     background:radial-gradient(circle at 20% 0%,#1b2a4a,#0b1020 60%);
@@ -17,11 +19,22 @@
     background:rgba(255,255,255,.04);
     border:1px solid rgba(255,255,255,.08);
     border-radius:22px;overflow:hidden;backdrop-filter:blur(14px);
-    box-shadow:0 24px 70px rgba(0,0,0,.55);
+    box-shadow:0 24px 70px rgba(0,0,0,.55);position:relative;
   }
+
+  /* Настройка под телефоны */
+  @media (max-width: 600px) {
+    body { padding: 0; align-items: flex-start; }
+    .app { height: 100dvh; border-radius: 0; max-width: 100%; border: none; }
+    .presets { grid-template-columns: repeat(3, 1fr) !important; gap: 6px !important; }
+    .preset { padding: 12px 4px !important; } /* Крупные кнопки для пальцев */
+    .panel { padding: 10px 12px !important; }
+  }
+
+  /* --- ШАПКА --- */
   header{display:flex;align-items:center;gap:12px;padding:16px 20px;
          border-bottom:1px solid rgba(255,255,255,.07);
-         background:rgba(255,255,255,.03)}
+         background:rgba(255,255,255,.03); position: relative; z-index: 10;}
   .avatar{width:42px;height:42px;border-radius:50%;
           background:linear-gradient(135deg,#4f8cff,#a855f7);
           display:grid;place-items:center;font-size:20px;
@@ -30,24 +43,51 @@
   header p{font-size:12px;color:#8ea2c0}
   .status{width:8px;height:8px;border-radius:50%;background:#3ddc84;display:inline-block;margin-right:6px}
 
+  /* Кнопка шестеренки */
+  .gear-btn {
+    margin-left: auto; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.1);
+    color: #fff; width: 42px; height: 42px; border-radius: 50%; font-size: 20px;
+    cursor: pointer; transition: 0.3s; display: grid; place-items: center;
+  }
+  .gear-btn:hover { background: rgba(255,255,255,.15); transform: rotate(45deg); }
+
+  /* --- ЭКВАЛАЙЗЕР (ВЫПАДАЮЩАЯ ПАНЕЛЬ) --- */
+  .eq-panel {
+    position: absolute; top: 75px; right: 20px; width: 260px;
+    background: rgba(20, 30, 50, 0.95); backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,.15); border-radius: 16px;
+    padding: 16px; z-index: 100; display: none; flex-direction: column; gap: 12px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+  }
+  .eq-panel.show { display: flex; animation: pop .2s ease; }
+  .eq-panel h3 { font-size: 13px; color: #8ea2c0; text-transform: uppercase; letter-spacing: 1px; text-align: center; margin-bottom: 4px;}
+  .eq-row { display: flex; flex-direction: column; gap: 4px; }
+  .eq-row label { font-size: 12px; display: flex; justify-content: space-between; color: #c9d5e8; }
+  .eq-row span { color: #4f8cff; font-weight: bold; }
+  .eq-row input[type=range] {
+    -webkit-appearance: none; width: 100%; height: 4px; border-radius: 2px;
+    background: rgba(255,255,255,.2); outline: none;
+  }
+  .eq-row input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%;
+    background: #4f8cff; cursor: pointer; box-shadow: 0 0 8px rgba(79,140,255,.8);
+  }
+
+  /* --- ЧАТ --- */
   #chat{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth}
   #chat::-webkit-scrollbar{width:6px}
   #chat::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:3px}
-
-  .msg{max-width:80%;padding:12px 15px;border-radius:16px;font-size:14px;line-height:1.45;
+  .msg{max-width:85%;padding:12px 15px;border-radius:16px;font-size:14px;line-height:1.45;
        animation:pop .25s ease;word-wrap:break-word}
   @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
   .msg.user{align-self:flex-end;background:linear-gradient(135deg,#4f8cff,#6b5bff);
             border-bottom-right-radius:5px;color:#fff}
   .msg.bot{align-self:flex-start;background:rgba(255,255,255,.07);
            border:1px solid rgba(255,255,255,.07);border-bottom-left-radius:5px}
-  .msg.bot audio,.msg.user audio{margin-top:8px;width:100%;max-width:340px;height:36px}
+  .msg.bot audio,.msg.user audio{margin-top:8px;width:100%;height:36px}
   .msg .tag{font-size:11px;text-transform:uppercase;letter-spacing:.5px;opacity:.7;margin-bottom:4px;display:block}
-  .msg .filename{font-family:monospace;font-size:12.5px;background:rgba(0,0,0,.25);
-                 padding:2px 7px;border-radius:6px}
   .dl-btn{display:inline-block;margin-top:8px;padding:6px 12px;background:rgba(255,255,255,.15);
-          border-radius:8px;color:#fff;text-decoration:none;font-size:12px;font-weight:600;
-          transition:.2s}
+          border-radius:8px;color:#fff;text-decoration:none;font-size:12px;font-weight:600;transition:.2s}
   .dl-btn:hover{background:rgba(255,255,255,.25)}
   .loading{display:flex;gap:5px;align-items:center;padding:4px 0}
   .loading .dot{width:8px;height:8px;border-radius:50%;background:#4f8cff;animation:bounce 1.2s infinite}
@@ -56,22 +96,21 @@
   @keyframes bounce{0%,80%,100%{opacity:.3;transform:translateY(0)}
                     40%{opacity:1;transform:translateY(-4px)}}
 
-  /* Панель выбора голоса */
+  /* --- ПАНЕЛЬ НАСТРОЕК --- */
   .panel{padding:14px 18px;border-top:1px solid rgba(255,255,255,.07);
-         background:rgba(0,0,0,.15)}
-  .panel-title{font-size:12px;color:#8ea2c0;text-transform:uppercase;letter-spacing:.6px;margin-bottom:10px}
-  .presets{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+         background:rgba(0,0,0,.15); display: flex; flex-direction: column; gap: 10px;}
+  .presets{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
   .preset{
     display:flex;flex-direction:column;align-items:center;gap:2px;
     padding:9px 4px;border-radius:12px;cursor:pointer;
     background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);
     color:#e6edf7;font-size:11.5px;font-weight:600;transition:.2s;
   }
-  .preset .ico{font-size:20px}
   .preset:hover:not(:disabled){background:rgba(255,255,255,.12);transform:translateY(-2px)}
   .preset:disabled{opacity:.35;cursor:not-allowed}
   .preset.active{background:linear-gradient(135deg,#4f8cff,#6b5bff);border-color:#6b5bff;
                  box-shadow:0 4px 14px rgba(79,140,255,.4)}
+  .preset .ico{font-size:20px}
 
   .slider-row{display:flex;align-items:center;gap:12px;font-size:12.5px;color:#c9d5e8}
   .slider-row input[type=range]{
@@ -84,18 +123,26 @@
   }
   .slider-row .val{font-variant-numeric:tabular-nums;font-weight:700;color:#4f8cff;min-width:48px;text-align:right}
 
-  /* Загрузка */
-  .upload{padding:14px 18px 18px}
-  .upload-btn{
+  /* --- БЛОК ЗАГРУЗКИ И ГЕНЕРАЦИИ --- */
+  .upload { padding: 0 18px 18px; display: flex; flex-direction: column; gap: 10px; }
+  .upload-btn {
     display:flex;align-items:center;justify-content:center;gap:10px;
     padding:14px;border-radius:14px;cursor:pointer;
-    background:linear-gradient(135deg,#4f8cff,#6b5bff);color:#fff;
+    background:rgba(255,255,255,.08); border: 1px dashed rgba(255,255,255,.3); color:#fff;
     font-weight:600;font-size:14px;transition:.2s;
-    box-shadow:0 6px 18px rgba(79,140,255,.3);
   }
-  .upload-btn:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(79,140,255,.45)}
-  .upload-btn.disabled{opacity:.5;cursor:wait;pointer-events:none}
-  .file-info{margin-top:8px;text-align:center;font-size:12px;color:#8ea2c0;font-family:monospace}
+  .upload-btn:hover { background:rgba(255,255,255,.12); }
+  .file-info{margin-top:4px;text-align:center;font-size:12px;color:#8ea2c0;font-family:monospace}
+
+  .generate-btn {
+    width: 100%; padding: 16px; border-radius: 14px; border: none;
+    background: linear-gradient(135deg, #3ddc84, #00b4d8);
+    color: #fff; font-size: 16px; font-weight: 700; cursor: pointer;
+    box-shadow: 0 6px 20px rgba(61, 220, 132, 0.3); transition: 0.2s;
+    display: flex; justify-content: center; align-items: center; gap: 10px;
+  }
+  .generate-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(61, 220, 132, 0.5); }
+  .generate-btn:disabled { background: rgba(255,255,255,0.1); color: #66799a; box-shadow: none; cursor: not-allowed; }
 </style>
 </head>
 <body>
@@ -103,46 +150,71 @@
   <header>
     <div class="avatar">🤖</div>
     <div style="flex:1">
-      <h1>Голосовой ИИ-Чат</h1>
-      <p><span class="status"></span>загрузите запись — выберите новый голос</p>
+      <h1>ИИ-Смена Голоса PRO</h1>
+      <p><span class="status"></span>версия с эквалайзером</p>
     </div>
+    <button class="gear-btn" id="gearBtn" title="Эквалайзер">⚙️</button>
   </header>
+
+  <!-- Эквалайзер -->
+  <div class="eq-panel" id="eqPanel">
+    <h3>Эквалайзер</h3>
+    <div class="eq-row">
+      <label>Низкие (Бас) <span id="valBass">0 дБ</span></label>
+      <input type="range" id="eqBass" min="-12" max="12" value="0" step="1">
+    </div>
+    <div class="eq-row">
+      <label>Средние <span id="valMid">0 дБ</span></label>
+      <input type="range" id="eqMid" min="-12" max="12" value="0" step="1">
+    </div>
+    <div class="eq-row">
+      <label>Высокие <span id="valTreble">0 дБ</span></label>
+      <input type="range" id="eqTreble" min="-12" max="12" value="0" step="1">
+    </div>
+  </div>
 
   <div id="chat"></div>
 
   <div class="panel">
-    <div class="panel-title">Выберите голос</div>
     <div class="presets" id="presets"></div>
     <div class="slider-row">
       <span>🎚️ Тон</span>
-      <input type="range" id="pitchSlider" min="0.5" max="2" step="0.05" value="1.0">
+      <input type="range" id="pitchSlider" min="0.5" max="2" step="0.01" value="1.0">
       <span class="val" id="pitchVal">1.00×</span>
     </div>
   </div>
 
   <div class="upload">
     <label class="upload-btn" id="uploadLabel">
-      📁 Загрузить запись с диктофона
+      📁 1. Выбрать запись
       <input type="file" id="fileInput" accept="audio/*" hidden>
     </label>
-    <div class="file-info" id="fileInfo">Файл не выбран · mp3, wav, m4a, ogg</div>
+    <div class="file-info" id="fileInfo">Файл не выбран</div>
+    
+    <button class="generate-btn" id="btnGenerate" disabled>
+      ✨ 2. Сгенерировать голос
+    </button>
   </div>
 </div>
 
 <script>
 /* ================================================================
-   ГОЛОСОВОЙ ИИ-ЧАТ — СМЕНА ГОЛОСА
-   Логика: пользователь загружает запись → выбирает голос →
-   ИИ обрабатывает (питч-шифт + эффекты) → проигрывает результат.
+   ЯДРО: Состояние и настройки
    ================================================================ */
-
 const chatEl     = document.getElementById('chat');
 const fileInput  = document.getElementById('fileInput');
 const fileInfo   = document.getElementById('fileInfo');
 const presetsEl  = document.getElementById('presets');
 const pitchSlider= document.getElementById('pitchSlider');
 const pitchVal   = document.getElementById('pitchVal');
-const uploadLabel= document.getElementById('uploadLabel');
+const btnGenerate= document.getElementById('btnGenerate');
+const gearBtn    = document.getElementById('gearBtn');
+const eqPanel    = document.getElementById('eqPanel');
+
+// Эквалайзер элементы
+const eqBassSlider = document.getElementById('eqBass');
+const eqMidSlider  = document.getElementById('eqMid');
+const eqTrebleSlider = document.getElementById('eqTreble');
 
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 let uploadedBuffer = null;
@@ -150,7 +222,7 @@ let uploadedName = '';
 let activePreset = 'original';
 let isProcessing = false;
 
-/* ---------- Пресеты голосов ---------- */
+/* ---------- Пресеты ---------- */
 const PRESETS = {
   original:{ico:'🎤', name:'Оригинал', pitch:1.00, effect:null},
   female:  {ico:'👩', name:'Женский', pitch:1.32, effect:null},
@@ -162,169 +234,118 @@ const PRESETS = {
   chipmunk:{ico:'🐿️', name:'Бурундук',pitch:1.75, effect:null},
 };
 
-/* ---------- Интерфейс чата ---------- */
-function addTextMessage(text, who='bot', tag) {
-  const div = document.createElement('div');
-  div.className = 'msg ' + who;
-  if (tag) {
-    const t = document.createElement('span');
-    t.className = 'tag';
-    t.textContent = tag;
-    div.appendChild(t);
-  }
-  const p = document.createElement('div');
-  p.textContent = text;
-  div.appendChild(p);
-  chatEl.appendChild(div);
-  chatEl.scrollTop = chatEl.scrollHeight;
-  return div;
-}
+/* ================================================================
+   ИНТЕРФЕЙС И ЛОГИКА
+   ================================================================ */
 
-function addAudioMessage(blobUrl, text, who, tag, filename) {
-  const div = document.createElement('div');
-  div.className = 'msg ' + who;
-
-  if (tag) {
-    const t = document.createElement('span');
-    t.className = 'tag';
-    t.textContent = tag;
-    div.appendChild(t);
-  }
-
-  const p = document.createElement('div');
-  p.textContent = text;
-  div.appendChild(p);
-
-  const audio = document.createElement('audio');
-  audio.controls = true;
-  audio.src = blobUrl;
-  div.appendChild(audio);
-
-  if (who === 'bot') {
-    const a = document.createElement('a');
-    a.className = 'dl-btn';
-    a.href = blobUrl;
-    a.download = (filename || 'voice.wav');
-    a.textContent = '💾 Скачать WAV';
-    div.appendChild(a);
-  }
-
-  chatEl.appendChild(div);
-  chatEl.scrollTop = chatEl.scrollHeight;
-  return { div, audio };
-}
-
-function addLoadingMessage(text) {
-  const div = document.createElement('div');
-  div.className = 'msg bot';
-  const t = document.createElement('span');
-  t.className = 'tag';
-  t.textContent = 'ИИ';
-  div.appendChild(t);
-  const p = document.createElement('div');
-  p.textContent = text;
-  div.appendChild(p);
-  const ld = document.createElement('div');
-  ld.className = 'loading';
-  ld.innerHTML = '<span class="dot"></span><span class="dot"></span><span class="dot"></span>';
-  div.appendChild(ld);
-  chatEl.appendChild(div);
-  chatEl.scrollTop = chatEl.scrollHeight;
-  return div;
-}
-
-/* ---------- Пресеты в UI ---------- */
+// 1. Отрисовка кнопок пресетов
 Object.entries(PRESETS).forEach(([key, p]) => {
   const btn = document.createElement('button');
   btn.className = 'preset' + (key === 'original' ? ' active' : '');
   btn.dataset.preset = key;
   btn.innerHTML = `<span class="ico">${p.ico}</span><span>${p.name}</span>`;
-  btn.disabled = true;
   btn.addEventListener('click', () => selectPreset(key));
   presetsEl.appendChild(btn);
 });
 
-function setPresetsEnabled(enabled) {
-  document.querySelectorAll('.preset').forEach(b => b.disabled = !enabled);
-}
-
+// 2. Выбор пресета (не генерирует, а только меняет настройки)
 function selectPreset(key) {
   if (!uploadedBuffer || isProcessing) return;
   activePreset = key;
   const p = PRESETS[key];
+  
+  // Подсветка кнопки
   document.querySelectorAll('.preset').forEach(b =>
     b.classList.toggle('active', b.dataset.preset === key));
-  // синхронизация слайдера
+  
+  // Автоматически двигаем ползунок под пресет
   pitchSlider.value = p.pitch;
   pitchVal.textContent = p.pitch.toFixed(2) + '×';
-  // запуск обработки
-  processAndReply(p.pitch, p.effect, p.name, p.ico);
 }
 
-/* ---------- Слайдер тона ---------- */
+// 3. Движение ползунка тона (просто обновляет значение)
 pitchSlider.addEventListener('input', () => {
   pitchVal.textContent = parseFloat(pitchSlider.value).toFixed(2) + '×';
-  // снимаем активный пресет, т.к. ручное управление
-  document.querySelectorAll('.preset').forEach(b => b.classList.remove('active'));
+  // Пресет не сбрасываем, но можем визуально показать, что тон изменен вручную
 });
 
-/* ---------- Загрузка файла ---------- */
+// 4. Эквалайзер (открытие/закрытие)
+gearBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  eqPanel.classList.toggle('show');
+});
+document.addEventListener('click', (e) => {
+  if (!eqPanel.contains(e.target) && e.target !== gearBtn) {
+    eqPanel.classList.remove('show');
+  }
+});
+// Обновление значений эквалайзера на UI
+function updateEqUI() {
+  document.getElementById('valBass').textContent = (eqBassSlider.value > 0 ? '+' : '') + eqBassSlider.value + ' дБ';
+  document.getElementById('valMid').textContent = (eqMidSlider.value > 0 ? '+' : '') + eqMidSlider.value + ' дБ';
+  document.getElementById('valTreble').textContent = (eqTrebleSlider.value > 0 ? '+' : '') + eqTrebleSlider.value + ' дБ';
+}
+eqBassSlider.addEventListener('input', updateEqUI);
+eqMidSlider.addEventListener('input', updateEqUI);
+eqTrebleSlider.addEventListener('input', updateEqUI);
+
+// 5. Загрузка файла
 fileInput.addEventListener('change', async (e) => {
   const file = e.target.files[0];
   if (!file) return;
 
   fileInfo.textContent = `⏳ Загрузка: ${file.name}...`;
+  btnGenerate.disabled = true;
 
   try {
     const arrayBuffer = await file.arrayBuffer();
     const buffer = await audioCtx.decodeAudioData(arrayBuffer);
 
-    if (buffer.duration > 60) {
-      addTextMessage('⚠️ Файл длиннее 60 секунд. Обработка может занять много времени. Для демо рекомендую отрывок до 30 секунд.', 'bot', 'ИИ');
-    }
-
     uploadedBuffer = buffer;
     uploadedName = file.name.replace(/\.[^.]+$/, '');
-    fileInfo.textContent = `✅ ${file.name} · ${buffer.duration.toFixed(1)} с · ${buffer.sampleRate} Гц`;
-    setPresetsEnabled(true);
+    fileInfo.textContent = `✅ ${file.name} · ${buffer.duration.toFixed(1)} с`;
+    
+    // Разблокируем кнопку генерации
+    btnGenerate.disabled = false;
 
-    // Сообщение пользователя с плеером оригинала
+    // Сообщение пользователя
     const blob = audioBufferToWav(buffer);
-    const url = URL.createObjectURL(blob);
-    addAudioMessage(url, `Загружена запись: ${file.name}`, 'user', 'Вы', null);
+    addAudioMessage(URL.createObjectURL(blob), `Загружена запись: ${file.name}`, 'user', 'Вы');
 
-    // Ответ ИИ
-    const tagText = `ИИ`;
-    const msg = addTextMessage(
-      `Отлично, я получил вашу запись длиной ${buffer.duration.toFixed(1)} с! 👂 Теперь выберите голос в панели ниже — и я переделаю его: женский, мужской, робот, демон, призрак и т.д.`,
-      'bot', tagText);
+    addTextMessage(`Файл готов! Настройте пресет, тон и эквалайзер, затем нажмите «Сгенерировать голос».`, 'bot', 'ИИ');
 
-    // Автозапуск оригинального звука не нужен
   } catch (err) {
-    console.error(err);
-    fileInfo.textContent = '❌ Не удалось прочитать файл';
-    addTextMessage('Не получилось прочитать аудио. Попробуйте другой формат (mp3, wav, m4a, ogg).', 'bot', 'ИИ');
+    fileInfo.textContent = '❌ Ошибка чтения файла';
   }
-
-  fileInput.value = ''; // позволяет повторно выбрать тот же файл
+  fileInput.value = '';
 });
 
-/* ================================================================
-   ЯДРО: обработка голоса
-   ================================================================ */
-
-async function processAndReply(pitch, effect, name, ico) {
+// 6. Кнопка СГЕНЕРИРОВАТЬ
+btnGenerate.addEventListener('click', async () => {
   if (!uploadedBuffer || isProcessing) return;
   isProcessing = true;
-  uploadLabel.classList.add('disabled');
+  btnGenerate.disabled = true;
+  btnGenerate.textContent = '⏳ Обработка...';
 
-  const loadingDiv = addLoadingMessage(`🎛️ Обрабатываю голос в стиле «${name}»...`);
+  const pitch = parseFloat(pitchSlider.value);
+  const effect = PRESETS[activePreset].effect;
+  const presetName = PRESETS[activePreset].name;
+  const presetIco = PRESETS[activePreset].ico;
+  
+  // Получаем настройки эквалайзера
+  const eq = {
+    bass: parseFloat(eqBassSlider.value),
+    mid: parseFloat(eqMidSlider.value),
+    treble: parseFloat(eqTrebleSlider.value)
+  };
 
-  // даём UI отрисоваться
+  const loadingDiv = addLoadingMessage(`🎛️ Генерирую голос (${presetName})...`);
+
+  // Даем UI отрисоваться
   await new Promise(r => setTimeout(r, 60));
 
   try {
-    const rendered = await transformAudio(uploadedBuffer, pitch, effect);
+    const rendered = await transformAudio(uploadedBuffer, pitch, effect, eq);
     loadingDiv.remove();
 
     const wavBlob = audioBufferToWav(rendered);
@@ -332,45 +353,49 @@ async function processAndReply(pitch, effect, name, ico) {
 
     const { audio } = addAudioMessage(
       url,
-      `✅ Готово! Ваша запись в стиле ${ico} ${name} (тон ${pitch.toFixed(2)}×).`,
-      'bot', 'ИИ', `voice_${name.toLowerCase()}.wav`
+      `✅ Готово! Стиль: ${presetIco} ${presetName} (Тон: ${pitch.toFixed(2)}×)`,
+      'bot', 'ИИ', `voice_${presetName}.wav`
     );
 
-    // автоплей результата
     try { await audio.play(); } catch(_) {}
 
   } catch (err) {
-    console.error(err);
     loadingDiv.remove();
     addTextMessage('⚠️ Ошибка обработки: ' + err.message, 'bot', 'ИИ');
   } finally {
     isProcessing = false;
-    uploadLabel.classList.remove('disabled');
+    btnGenerate.disabled = false;
+    btnGenerate.textContent = '✨ 2. Сгенерировать голос';
   }
-}
+});
 
-/* ---------- Главная функция трансформации ---------- */
-async function transformAudio(buffer, pitch, effectName) {
+// Поддержка клавиатуры (Enter на ПК для генерации, если фокус на кнопке)
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && document.activeElement === btnGenerate) {
+    btnGenerate.click();
+  }
+});
+
+/* ================================================================
+   АУДИО ОБРАБОТКА (Web Audio API)
+   ================================================================ */
+
+async function transformAudio(buffer, pitch, effectName, eqSettings) {
   const sr = buffer.sampleRate;
-  const totalDur = buffer.duration + 0.8; // хвост для эха
+  const totalDur = buffer.duration + 0.8;
   const channels = Math.min(2, buffer.numberOfChannels);
 
-  const offline = new OfflineAudioContext(
-    channels,
-    Math.ceil(totalDur * sr),
-    sr
-  );
+  const offline = new OfflineAudioContext(channels, Math.ceil(totalDur * sr), sr);
 
-  // 1) Питч-шифтер через гранулярный синтез
+  // 1. Питч-шифтер
   const pitchOut = offline.createGain();
   pitchOut.gain.value = 1.0;
   schedulePitchShift(offline, buffer, pitch, pitchOut);
 
-  // 2) Эффекты
+  // 2. Эффекты
   let node = pitchOut;
 
   if (effectName === 'robot') {
-    // кольцевая модуляция
     const ring = offline.createGain();
     ring.gain.value = 0;
     const lfo = offline.createOscillator();
@@ -383,7 +408,6 @@ async function transformAudio(buffer, pitch, effectName) {
   }
 
   if (effectName === 'ghost') {
-    // эхо с обратной связью
     const delay = offline.createDelay(2);
     delay.delayTime.value = 0.28;
     const fb = offline.createGain();
@@ -393,49 +417,56 @@ async function transformAudio(buffer, pitch, effectName) {
     const dry = offline.createGain();
     dry.gain.value = 0.75;
     const merger = offline.createGain();
-
-    node.connect(dry);
-    dry.connect(merger);
-
-    node.connect(delay);
-    delay.connect(fb);
-    fb.connect(delay);
-    delay.connect(wet);
-    wet.connect(merger);
-
+    node.connect(dry); dry.connect(merger);
+    node.connect(delay); delay.connect(fb); fb.connect(delay);
+    delay.connect(wet); wet.connect(merger);
     node = merger;
   }
 
-  node.connect(offline.destination);
+  // 3. ЭКВАЛАЙЗЕР
+  // Низкие частоты (полка)
+  const eqBass = offline.createBiquadFilter();
+  eqBass.type = 'lowshelf';
+  eqBass.frequency.value = 320;
+  eqBass.gain.value = eqSettings.bass;
+  
+  // Средние частоты (пик)
+  const eqMid = offline.createBiquadFilter();
+  eqMid.type = 'peaking';
+  eqMid.frequency.value = 1000;
+  eqMid.Q.value = 1;
+  eqMid.gain.value = eqSettings.mid;
+  
+  // Высокие частоты (полка)
+  const eqTreble = offline.createBiquadFilter();
+  eqTreble.type = 'highshelf';
+  eqTreble.frequency.value = 3200;
+  eqTreble.gain.value = eqSettings.treble;
+
+  // Соединяем эквалайзер в цепь
+  node.connect(eqBass);
+  eqBass.connect(eqMid);
+  eqMid.connect(eqTreble);
+  eqTreble.connect(offline.destination);
 
   return await offline.startRendering();
 }
 
-/* ---------- Гранулярный питч-шифтер ----------
-   Идея: нарезаем аудио на короткие зёрна по 50 мс,
-   проигрываем их со скоростью pitch (меняя высоту тона),
-   но стартуем каждое зерно через одинаковые интервалы
-   в выходном времени — так длительность сохраняется.
-
-   Требование: pitch >= 0.5 (ниже — были бы провалы в сигнале).
-*/
+// Гранулярный питч-шифтер (без изменений)
 function schedulePitchShift(ctx, buffer, pitch, destination) {
-  const G_out = 0.05;              // длительность зерна в выходе (50 мс)
-  const overlap = 0.5;             // 50% перекрытие
-  const H = G_out * (1 - overlap); // шаг между зёрнами в выходе
-  const G_in = G_out * pitch;      // длина куска из оригинала
+  const G_out = 0.05;
+  const overlap = 0.5;
+  const H = G_out * (1 - overlap);
+  const G_in = G_out * pitch;
   const totalDur = buffer.duration;
-
   const numGrains = Math.ceil(totalDur / H) + 2;
 
   for (let k = 0; k < numGrains; k++) {
     const inPos = k * H;
     if (inPos >= totalDur) break;
-
     const avail = totalDur - inPos;
     const slice = Math.min(G_in, avail);
     if (slice < 0.002) break;
-
     const outDur = slice / pitch;
 
     const src = ctx.createBufferSource();
@@ -444,7 +475,6 @@ function schedulePitchShift(ctx, buffer, pitch, destination) {
 
     const g = ctx.createGain();
     const t0 = k * H;
-    // треугольная огибающая: плавный вход/выход без щелчков
     g.gain.setValueAtTime(0, t0);
     g.gain.linearRampToValueAtTime(1, t0 + outDur * 0.5);
     g.gain.linearRampToValueAtTime(0, t0 + outDur);
@@ -454,27 +484,52 @@ function schedulePitchShift(ctx, buffer, pitch, destination) {
   }
 }
 
-/* ---------- WAV-кодировщик для скачивания ---------- */
+// --- ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ДЛЯ UI ---
+function addTextMessage(text, who='bot', tag) {
+  const div = document.createElement('div');
+  div.className = 'msg ' + who;
+  if (tag) { const t = document.createElement('span'); t.className = 'tag'; t.textContent = tag; div.appendChild(t); }
+  const p = document.createElement('div'); p.textContent = text; div.appendChild(p);
+  chatEl.appendChild(div); chatEl.scrollTop = chatEl.scrollHeight;
+  return div;
+}
+
+function addAudioMessage(blobUrl, text, who, tag, filename) {
+  const div = document.createElement('div');
+  div.className = 'msg ' + who;
+  if (tag) { const t = document.createElement('span'); t.className = 'tag'; t.textContent = tag; div.appendChild(t); }
+  const p = document.createElement('div'); p.textContent = text; div.appendChild(p);
+  const audio = document.createElement('audio'); audio.controls = true; audio.src = blobUrl; div.appendChild(audio);
+  if (who === 'bot' && filename) {
+    const a = document.createElement('a'); a.className = 'dl-btn'; a.href = blobUrl; a.download = filename; a.textContent = '💾 Скачать WAV'; div.appendChild(a);
+  }
+  chatEl.appendChild(div); chatEl.scrollTop = chatEl.scrollHeight;
+  return { div, audio };
+}
+
+function addLoadingMessage(text) {
+  const div = document.createElement('div');
+  div.className = 'msg bot';
+  const t = document.createElement('span'); t.className = 'tag'; t.textContent = 'ИИ'; div.appendChild(t);
+  const p = document.createElement('div'); p.textContent = text; div.appendChild(p);
+  const ld = document.createElement('div'); ld.className = 'loading';
+  ld.innerHTML = '<span class="dot"></span><span class="dot"></span><span class="dot"></span>';
+  div.appendChild(ld);
+  chatEl.appendChild(div); chatEl.scrollTop = chatEl.scrollHeight;
+  return div;
+}
+
+// Конвертация в WAV (без изменений)
 function audioBufferToWav(buffer) {
-  const numCh = buffer.numberOfChannels;
-  const sr = buffer.sampleRate;
-  const len = buffer.length;
-  const bps = 2;
-  const blockAlign = numCh * bps;
-  const dataSize = len * blockAlign;
-  const arr = new ArrayBuffer(44 + dataSize);
-  const v = new DataView(arr);
-
+  const numCh = buffer.numberOfChannels, sr = buffer.sampleRate, len = buffer.length, bps = 2;
+  const blockAlign = numCh * bps, dataSize = len * blockAlign;
+  const arr = new ArrayBuffer(44 + dataSize), v = new DataView(arr);
   const ws = (off, s) => { for (let i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); };
-  ws(0,'RIFF'); v.setUint32(4, 36 + dataSize, true); ws(8,'WAVE');
-  ws(12,'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true);
-  v.setUint16(22, numCh, true); v.setUint32(24, sr, true);
-  v.setUint32(28, sr * blockAlign, true); v.setUint16(32, blockAlign, true);
+  ws(0,'RIFF'); v.setUint32(4, 36 + dataSize, true); ws(8,'WAVE'); ws(12,'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, numCh, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * blockAlign, true); v.setUint16(32, blockAlign, true);
   v.setUint16(34, 16, true); ws(36,'data'); v.setUint32(40, dataSize, true);
-
-  const ch = [];
-  for (let c = 0; c < numCh; c++) ch.push(buffer.getChannelData(c));
-
+  const ch = []; for (let c = 0; c < numCh; c++) ch.push(buffer.getChannelData(c));
   let off = 44;
   for (let i = 0; i < len; i++) {
     for (let c = 0; c < numCh; c++) {
@@ -486,12 +541,9 @@ function audioBufferToWav(buffer) {
   return new Blob([arr], { type: 'audio/wav' });
 }
 
-/* ---------- Стартовое сообщение ---------- */
+// Приветствие
 window.addEventListener('load', () => {
-  addTextMessage(
-    'Привет! 👋 Я голосовой ИИ-чат. Загрузите запись с диктофона (кнопка ниже) — и я переделаю ваш голос в женский, мужской, робота, демона, призрака, бурундука и т.д. 🎛️',
-    'bot', 'ИИ'
-  );
+  addTextMessage('Привет! 👋 Я обновленный ИИ-чат. Загрузите запись, настройте голос в панели, настройте эквалайзер (⚙️) и нажмите «Сгенерировать».', 'bot', 'ИИ');
 });
 </script>
 </body>
